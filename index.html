@@ -1,0 +1,553 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="안과면접">
+<meta name="theme-color" content="#0f4c75">
+<title>안과 면접 퀴즈</title>
+<link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'%3E%3Crect width='180' height='180' rx='40' fill='%230f4c75'/%3E%3Ccircle cx='90' cy='90' r='48' fill='none' stroke='%23fff' stroke-width='10'/%3E%3Ccircle cx='90' cy='90' r='20' fill='%2300c2c7'/%3E%3C/svg%3E">
+<style>
+  :root{
+    --bg:#0b1622; --panel:#13243a; --panel2:#1b3350; --line:#27425f;
+    --txt:#e9f1f8; --sub:#9db4cd; --accent:#00c2c7; --blue:#2E75B6;
+    --ok:#2ecc71; --no:#ff6b6b; --gold:#ffcc4d;
+  }
+  *{box-sizing:border-box; -webkit-tap-highlight-color:transparent;}
+  html,body{margin:0; padding:0;}
+  body{
+    font-family:-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;
+    background:var(--bg); color:var(--txt);
+    -webkit-font-smoothing:antialiased; line-height:1.65;
+    padding-bottom:env(safe-area-inset-bottom);
+  }
+  .wrap{max-width:680px; margin:0 auto; min-height:100vh; display:flex; flex-direction:column;}
+
+  /* Header */
+  header{
+    position:sticky; top:0; z-index:20;
+    background:linear-gradient(135deg,#0f4c75,#13243a);
+    padding:calc(env(safe-area-inset-top) + 12px) 16px 12px;
+    border-bottom:1px solid var(--line);
+  }
+  .title{font-size:18px; font-weight:700; letter-spacing:-.3px; display:flex; align-items:center; gap:8px;}
+  .title .dot{width:10px;height:10px;border-radius:50%;background:var(--accent);box-shadow:0 0 10px var(--accent);}
+  .sub{font-size:12px; color:var(--sub); margin-top:2px;}
+  .stats{display:flex; gap:6px; margin-top:10px; font-size:11px;}
+  .stat{flex:1; background:rgba(255,255,255,.06); border:1px solid var(--line); border-radius:9px; padding:5px 6px; text-align:center;}
+  .stat b{display:block; font-size:15px; margin-top:1px;}
+  .stat.ok b{color:var(--ok);} .stat.no b{color:var(--no);} .stat.mk b{color:var(--gold);}
+  .progbar{height:4px; background:rgba(255,255,255,.08); border-radius:4px; margin-top:10px; overflow:hidden;}
+  .progbar > div{height:100%; background:linear-gradient(90deg,var(--accent),var(--blue)); width:0%; transition:width .3s;}
+
+  /* Filters */
+  .filters{padding:10px 12px 2px; display:flex; gap:6px; overflow-x:auto; -webkit-overflow-scrolling:touch; scrollbar-width:none;}
+  .filters::-webkit-scrollbar{display:none;}
+  .chip{
+    flex:0 0 auto; font-size:13px; padding:7px 13px; border-radius:20px;
+    background:var(--panel); border:1px solid var(--line); color:var(--sub); white-space:nowrap; cursor:pointer;
+  }
+  .chip.on{background:var(--accent); color:#062a2b; border-color:var(--accent); font-weight:700;}
+  .modes{padding:8px 12px; display:flex; gap:6px; align-items:center;}
+  .seg{display:flex; background:var(--panel); border:1px solid var(--line); border-radius:10px; overflow:hidden; flex:1;}
+  .seg button{flex:1; background:transparent; border:0; color:var(--sub); font-size:12.5px; padding:8px 4px; cursor:pointer;}
+  .seg button.on{background:var(--panel2); color:var(--txt); font-weight:600;}
+  .iconbtn{background:var(--panel); border:1px solid var(--line); color:var(--sub); border-radius:10px; padding:8px 11px; font-size:13px; cursor:pointer;}
+  .iconbtn.on{background:var(--accent); color:#062a2b; border-color:var(--accent);}
+
+  /* Card */
+  main{flex:1; padding:10px 12px 4px;}
+  .card{
+    background:var(--panel); border:1px solid var(--line); border-radius:16px; padding:18px 16px;
+    box-shadow:0 6px 24px rgba(0,0,0,.25);
+  }
+  .meta{display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;}
+  .tag{font-size:12px; font-weight:700; color:#062a2b; background:var(--accent); padding:3px 10px; border-radius:20px;}
+  .qnum{font-size:12px; color:var(--sub);}
+  .q{font-size:16.5px; font-weight:600; letter-spacing:-.2px;}
+  .q .lead{display:block; color:var(--gold); font-size:13px; font-weight:700; margin-bottom:5px;}
+
+  .reveal-btn{
+    width:100%; margin-top:16px; padding:14px; border:0; border-radius:12px;
+    background:linear-gradient(135deg,var(--blue),#1f5a92); color:#fff; font-size:15px; font-weight:700; cursor:pointer;
+  }
+  .answer{margin-top:16px; border-top:1px dashed var(--line); padding-top:14px; display:none; animation:fade .25s;}
+  .answer.show{display:block;}
+  @keyframes fade{from{opacity:0; transform:translateY(4px);} to{opacity:1; transform:none;}}
+  .answer h4{margin:0 0 8px; font-size:13px; color:var(--accent); letter-spacing:.3px;}
+  .answer ul{margin:0; padding:0; list-style:none;}
+  .answer li{position:relative; padding:6px 0 6px 22px; font-size:14.5px; border-bottom:1px solid rgba(255,255,255,.04);}
+  .answer li:last-child{border-bottom:0;}
+  .answer li:before{content:""; position:absolute; left:4px; top:13px; width:7px; height:7px; border-radius:50%; background:var(--blue);}
+
+  .grade{display:flex; gap:8px; margin-top:14px;}
+  .grade button{flex:1; padding:12px; border-radius:11px; font-size:14px; font-weight:700; cursor:pointer; border:1px solid var(--line); background:var(--panel2); color:var(--txt);}
+  .grade .o.on{background:var(--ok); color:#04331b; border-color:var(--ok);}
+  .grade .x.on{background:var(--no); color:#3a0d0d; border-color:var(--no);}
+  .grade .bm{flex:0 0 52px;}
+  .grade .bm.on{background:var(--gold); color:#3a2c00; border-color:var(--gold);}
+
+  /* Nav */
+  .nav{display:flex; gap:10px; padding:12px; position:sticky; bottom:0; background:linear-gradient(0deg,var(--bg) 70%,transparent); padding-bottom:calc(12px + env(safe-area-inset-bottom));}
+  .nav button{flex:1; padding:14px; border-radius:12px; border:1px solid var(--line); background:var(--panel); color:var(--txt); font-size:15px; font-weight:600; cursor:pointer;}
+  .nav button:disabled{opacity:.4;}
+  .nav .next{background:var(--accent); color:#062a2b; border-color:var(--accent);}
+
+  .empty{text-align:center; color:var(--sub); padding:60px 20px; font-size:14px;}
+  .foot{text-align:center; color:var(--sub); font-size:11px; padding:4px 16px 16px;}
+  .foot a{color:var(--accent); cursor:pointer; text-decoration:underline;}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="title"><span class="dot"></span>안과 면접 퀴즈</div>
+    <div class="sub">인턴·레지던트 면접 대비 · 주관식 자가학습</div>
+    <div class="stats">
+      <div class="stat">푼 문제<b id="s-done">0</b></div>
+      <div class="stat ok">맞힘<b id="s-ok">0</b></div>
+      <div class="stat no">틀림<b id="s-no">0</b></div>
+      <div class="stat mk">북마크<b id="s-bm">0</b></div>
+    </div>
+    <div class="progbar"><div id="prog"></div></div>
+  </header>
+
+  <div class="filters" id="filters"></div>
+
+  <div class="modes">
+    <div class="seg" id="modeseg">
+      <button data-mode="all" class="on">전체</button>
+      <button data-mode="wrong">오답</button>
+      <button data-mode="bookmark">북마크</button>
+    </div>
+    <button class="iconbtn" id="shuffleBtn" title="섞기">🔀 섞기</button>
+  </div>
+
+  <main id="main"></main>
+
+  <div class="nav">
+    <button id="prevBtn">← 이전</button>
+    <button id="nextBtn" class="next">다음 →</button>
+  </div>
+
+  <div class="foot">기기에 진도가 저장됩니다 · <a id="resetBtn">진도 초기화</a></div>
+</div>
+
+<script>
+/* ===================== 문제 은행 ===================== */
+const QUESTIONS = [
+  // ---- 결막 ----
+  {id:1, cat:"결막", q:"유행성각결막염과 급성출혈성결막염의 원인과 증상 차이를 설명하시오.", a:[
+    "유행성각결막염: 아데노바이러스(주로 8·19형). 잠복기 약 5–12일 후 충혈·눈물·중등도 통증·이물감, 귓바퀴앞 림프절 비대, 결막 여포·가성막, 상피각막염이 3–4주 지속.",
+    "급성출혈성결막염: enterovirus 70형 또는 coxsackievirus A24형. 짧은 잠복기(8–48시간)와 경과(5–7일), 결막하출혈이 두드러짐.",
+    "공통: 전염성이 매우 강해 손씻기·기구소독 등 접촉 전파 예방이 중요."]},
+  {id:2, cat:"결막", q:"급성 결막염과 급성 홍채염(전포도막염)의 차이를 3가지 이상 기술하시오.", a:[
+    "시력: 결막염 정상 / 홍채염 저하.",
+    "통증: 결막염 경미한 불편감 / 홍채염 중등도 통증.",
+    "분비물: 결막염 화농성 눈곱·눈물 / 홍채염 눈곱 없이 눈물만.",
+    "충혈: 결막염은 원개부 결막충혈 / 홍채염은 각막윤부 모양체충혈(ciliary injection).",
+    "동공·안압: 홍채염은 동공축소·후유착, 안압 상승 가능 / 결막염은 정상."]},
+  {id:3, cat:"결막", q:"신생아 결막염(ophthalmia neonatorum)의 발병 시기별 주요 원인과 치료는?", a:[
+    "생후 1일 이내: 화학결막염(예: 질산은) — 자연 호전.",
+    "생후 2–5일: 임균(Neisseria gonorrhoeae) — 과다 화농성, 각막천공 위험. 전신 ceftriaxone + 식염수 세척.",
+    "생후 5–14일: 클라미디아(Chlamydia trachomatis) — 가장 흔함. 폐렴 예방 위해 경구 erythromycin.",
+    "예방: 출생 직후 항생제 안연고 점안."]},
+  {id:4, cat:"결막", q:"알레르기결막염의 대표 증상과 치료 원칙은?", a:[
+    "증상: 양안 가려움(대표 증상), 충혈, 눈물, 점액성 분비물, 결막부종, 유두(papillae).",
+    "치료: 항원 회피, 냉찜질·인공누액, 항히스타민/비만세포안정제 점안.",
+    "중증·각막침범 시 단기 국소 스테로이드(안압·감염 주의)."]},
+  {id:5, cat:"결막", q:"유행성각결막염 환자를 어떻게 치료하고 무엇을 교육할 것인가?", a:[
+    "특이 치료는 없고 대증요법. 2차 세균감염 예방 위해 광범위 항생제 점안 고려, 심한 막/각막침범 시 단기 스테로이드.",
+    "교육: 전염성이 높아 수건·세면도구 분리, 손씻기 철저, 약 2주간 등교·출근 제한, 눈 비비지 않기."]},
+  {id:6, cat:"결막", q:"익상편(pterygium)의 정의와 수술 적응증은?", a:[
+    "결막의 섬유혈관 조직이 각막으로 삼각형으로 침범(주로 비측). 자외선·만성 자극이 위험인자.",
+    "수술 적응증: 시축 침범 또는 난시 유발로 시력저하, 심한 충혈·자극, 미용.",
+    "재발 방지를 위해 결막자가이식 등을 함께 시행."]},
+
+  // ---- 각막 ----
+  {id:7, cat:"각막", q:"콘택트렌즈를 착용하는 22세 여성이 우안 통증·충혈·눈부심·시력저하로 내원, 각막 중심부에 원형 침윤과 상피결손이 있다. 1) 진단과 흔한 원인균 2) 검사·초기치료는?", a:[
+    "진단: 콘택트렌즈 관련 세균성(미생물성) 각막궤양. 가장 흔하고 독성 강한 균은 녹농균(Pseudomonas aeruginosa) 등 그람음성균.",
+    "검사: 각막찰과 도말·배양(Gram 염색, 세균배양), 렌즈·보관용기 배양.",
+    "치료: 렌즈 즉시 중단, 강화 항생제 또는 4세대 fluoroquinolone 빈번 점안, 배양 결과 따라 조정. 초기 스테로이드 단독 사용 금지."]},
+  {id:8, cat:"각막", q:"형광염색에서 말단 구상을 가진 수지상(dendritic) 각막궤양이 보인다. 원인·진단·치료와 금기 약물은?", a:[
+    "원인: 단순포진바이러스(HSV-1). 수지상 궤양과 각막지각 감소가 특징.",
+    "진단: 세극등 + 형광염색.",
+    "치료: 국소 항바이러스(trifluridine, ganciclovir gel) 또는 경구 acyclovir/valacyclovir.",
+    "금기: 상피질환에 스테로이드 단독 사용 금지(악화·천공 위험)."]},
+  {id:9, cat:"각막", q:"진균각막염의 위험인자와 임상 특징, 치료는?", a:[
+    "위험인자: 식물·나뭇가지 외상, 콘택트렌즈, 스테로이드 사용, 면역저하.",
+    "특징: 깃털모양(feathery) 경계 침윤, 위성병소, 면역고리, 느린 진행.",
+    "진단: KOH 도말, Sabouraud 배양. 치료: natamycin·voriconazole, 스테로이드 금기."]},
+  {id:10, cat:"각막", q:"각막이 투명도를 유지하는 조건은?", a:[
+    "균일한 구조: 교원섬유가 일정한 직경·간격으로 규칙 배열.",
+    "무혈관성(avascularity).",
+    "상대적 탈수 상태 유지(deturgescence) — 내피세포 펌프 기능."]},
+  {id:11, cat:"각막", q:"각막에 질환이 있을 때 나타나는 주증상을 3가지 이상 말하시오.", a:[
+    "시력감퇴, 통증, 눈부심(photophobia).",
+    "그 외 충혈, 이물감, 눈물흘림."]},
+  {id:12, cat:"각막", q:"화학화상에서 가장 예후가 나쁜 손상은 무엇이며, 제일 먼저 할 응급처치는?", a:[
+    "가장 예후 나쁜 것: 알칼리화상(액화괴사로 조직 깊이 침투).",
+    "응급처치: 즉시 대량의 생리식염수(또는 물)로 신속히 세척, pH 정상화까지 지속. 세척이 검사보다 우선."]},
+  {id:13, cat:"각막", q:"산성 화상과 알칼리 화상의 차이는?", a:[
+    "산성: 응고괴사 → 응고된 단백이 장벽이 되어 침투 제한, 상대적으로 예후 양호.",
+    "알칼리: 액화괴사 → 조직 깊숙이·전방까지 침투, 예후 불량.",
+    "둘 다 즉시 대량 세척이 핵심."]},
+  {id:14, cat:"각막", q:"각막찰과상(corneal abrasion) 환자의 처치 원칙은?", a:[
+    "형광염색으로 상피결손 확인, 눈꺼풀을 뒤집어 잔류 이물 배제.",
+    "항생제 점안(감염예방), 조절마비제로 통증완화, 필요시 치료용 콘택트렌즈.",
+    "콘택트렌즈 관련이면 녹농균을 cover하고 안대는 피한다."]},
+  {id:15, cat:"각막", q:"원추각막(keratoconus)의 특징과 교정 방법은?", a:[
+    "각막이 원추형으로 얇아지고 돌출 → 불규칙 난시·시력저하. 사춘기 발병, 눈비빔·아토피 연관.",
+    "소견: Munson 징후, Fleischer ring, Vogt striae.",
+    "교정: 초기 안경/하드(RGP)렌즈, 진행 시 각막교차결합(CXL), 중증은 각막이식."]},
+
+  // ---- 백내장 ----
+  {id:16, cat:"백내장", q:"노인성 백내장의 대표 수술법 2가지와 시력교정 방법 3가지를 기술하시오.", a:[
+    "수술법: 수정체유화술(phacoemulsification), 계획된 낭외적출술(ECCE).",
+    "시력교정: 인공수정체(IOL) 삽입, 콘택트렌즈, 안경."]},
+  {id:17, cat:"백내장", q:"서서히 진행하는 시력저하의 50대 환자가 밝은 낮에 더 안 보이고, 어두운 곳에서는 돋보기 없이 더 잘 보인다. 의심 질환과 그 이유는?", a:[
+    "의심: 백내장(특히 핵경화 백내장).",
+    "밝은 곳 악화: 동공이 축소되어 혼탁한 중심부로 빛 통과 → 눈부심·시력저하. 어두운 곳은 동공이 커져 맑은 주변부로 빛 통과.",
+    "근시화(myopic shift): 핵경화로 수정체 굴절력 증가 → 근거리시력 일시 호전(second sight)."]},
+  {id:18, cat:"백내장", q:"선천백내장의 주요 원인과 치료 원칙은?", a:[
+    "원인: 특발성, 유전, 자궁내감염(TORCH·특히 풍진), 대사질환(갈락토오스혈증).",
+    "시각적으로 의미있는 혼탁은 조기 수술 — 형태시각박탈약시 예방.",
+    "수술 후 적극적 굴절교정·약시치료."]},
+  {id:19, cat:"백내장", q:"백내장 수술 수개월~수년 후 시력이 다시 떨어지고 눈부심이 생겼다. 원인과 치료는?", a:[
+    "원인: 후낭혼탁(posterior capsular opacification, 이차백내장).",
+    "치료: Nd:YAG 레이저 후낭절개술."]},
+  {id:20, cat:"백내장", q:"백내장 수술의 주요 합병증은?", a:[
+    "후낭파열·유리체탈출, 안내염(endophthalmitis, 응급).",
+    "후낭혼탁, 낭포황반부종(Irvine-Gass), 안압상승.",
+    "각막부종, 망막박리."]},
+
+  // ---- 망막 ----
+  {id:21, cat:"망막", q:"당뇨 15년 환자에서 비증식성 당뇨망막병증의 안저 소견을 3가지 이상 말하시오.", a:[
+    "미세혈관류(microaneurysm), 망막내출혈(점상·반상).",
+    "경성삼출물(hard exudate), 면화반(cotton-wool spot).",
+    "망막내미세혈관이상(IRMA), 정맥염주(venous beading)."]},
+  {id:22, cat:"망막", q:"증식성 당뇨망막병증(PDR)의 특징과 치료는?", a:[
+    "특징: 신생혈관(NVD/NVE), 유리체출혈, 견인망막박리, 신생혈관녹내장.",
+    "치료: 범망막광응고(PRP), 항VEGF 주사, 진행 시 유리체절제술."]},
+  {id:23, cat:"망막", q:"눈앞 번쩍임과 날파리가 보이다가 주변부에서 커튼이 쳐지듯 시야결손이 진행한다. 의심 질환·진단·처치는?", a:[
+    "의심: 망막박리(특히 열공망막박리).",
+    "진단: 산동 후 안저검사(간접검안경), 필요시 안초음파.",
+    "응급 수술: 공막두르기, 유리체절제술, 기체망막유착술 등."]},
+  {id:24, cat:"망막", q:"갑작스런 무통성 시력소실 환자의 안저에서 cherry-red spot이 보인다. 진단·병태생리·응급처치는?", a:[
+    "진단: 중심망막동맥폐쇄(CRAO). 무통성 심한 시력소실, RAPD.",
+    "안저: 망막창백(부종)과 황반의 cherry-red spot.",
+    "응급(수시간 내): 안구마사지, 전방천자, 안압강하, 산소 등 — 예후는 대개 불량. 고령은 거대세포동맥염 배제."]},
+  {id:25, cat:"망막", q:"48세 남자가 갑자기 우안 시력저하, 검사상 망막동맥이 막혔다. 안과 외에 필요한 평가는?", a:[
+    "혈전색전 원인 평가: 경동맥 도플러(경동맥협착).",
+    "심장 평가: 부정맥(심방세동)·판막·색전원, 심초음파.",
+    "고령은 거대세포동맥염 — ESR/CRP, 측두동맥생검."]},
+  {id:26, cat:"망막", q:"60세 고혈압 환자의 무통성 시력저하, 안저에서 네 사분면 화염상 출혈·정맥확장·면화반·유두부종. 진단·합병증·관리는?", a:[
+    "진단: 중심망막정맥폐쇄(CRVO).",
+    "합병증: 황반부종, 허혈형의 홍채·전방각 신생혈관 → 신생혈관녹내장, 유리체출혈.",
+    "관리: 전신 위험인자 교정, 황반부종에 항VEGF, 허혈성에 범망막광응고, 안압·rubeosis 추적."]},
+  {id:27, cat:"망막", q:"나이관련황반변성의 건성과 습성 차이 및 치료는?", a:[
+    "건성(비삼출성): 드루젠·지도모양위축, 진행 느림. 항산화 비타민(AREDS).",
+    "습성(삼출성): 맥락막신생혈관(CNV) → 급격한 중심시력저하·변형시(metamorphopsia). 항VEGF 주사.",
+    "Amsler grid로 자가감시."]},
+  {id:28, cat:"망막", q:"안과적으로 망막을 검사하는 방법들을 아는 대로 말하시오.", a:[
+    "산동 후 직접/간접검안경, 세극등 + 안저렌즈.",
+    "형광안저촬영(FAG), 빛간섭단층촬영(OCT).",
+    "안초음파(혼탁 시), 망막전위도(ERG)."]},
+  {id:29, cat:"망막", q:"미숙아망막병증(ROP)의 위험인자와 관리 원칙은?", a:[
+    "위험인자: 미숙·저체중, 과도한 산소투여.",
+    "미성숙 망막의 비정상 신생혈관 증식 → 견인망막박리 위험.",
+    "선별검사 후 단계에 따라 레이저광응고/항VEGF."]},
+
+  // ---- 포도막 ----
+  {id:30, cat:"포도막", q:"급성 전포도막염 환자에서 1) 전형적 증상 3가지 2) 세극등 소견 3가지 3) 치료 원칙은?", a:[
+    "증상: 안통, 충혈, 눈부심(photophobia), 시력저하 중 3가지.",
+    "소견: 모양체충혈, 전방 세포·flare, 각막후면침착물(KP), 후유착, 때로 전방축농(hypopyon).",
+    "치료: 조절마비제(후유착 방지·통증완화) + 국소 스테로이드. 재발·양측성은 HLA-B27·강직성척추염·사르코이드 등 평가."]},
+  {id:31, cat:"포도막", q:"외상 없이 심한 안통과 시력감소를 호소할 때 생각할 수 있는 원인은?", a:[
+    "각막손상·대상부전(corneal decompensation).",
+    "포도막염(uveitis).",
+    "안압상승(급성 폐쇄각 녹내장 등)."]},
+  {id:32, cat:"포도막", q:"베체트병에서 나타나는 안 증상과 치료의 방향은?", a:[
+    "재발성 비육아성 포도막염(전방축농 포도막염), 망막혈관염.",
+    "전신: 구강·생식기 궤양, 피부병변, pathergy 반응.",
+    "치료: 스테로이드 + 면역억제/생물학제제. 실명 위험이 높다."]},
+  {id:33, cat:"포도막", q:"교감안염(sympathetic ophthalmia)의 개념과 예방은?", a:[
+    "한쪽 눈의 관통상/수술 후 양안성 육아종성 포도막염이 발생.",
+    "노출된 포도막 항원에 대한 자가면역 반응.",
+    "예방: 회복 불가능한 손상안의 조기 적출 고려. 치료는 스테로이드/면역억제."]},
+  {id:34, cat:"포도막", q:"감염성 후포도막염(망막염)의 흔한 원인과 치료 방향은?", a:[
+    "톡소플라스마(가장 흔한 감염성 후포도막염), CMV망막염(면역저하·AIDS).",
+    "결핵, 매독, 헤르페스도 원인.",
+    "원인균에 따른 항미생물 치료 + 상황별 스테로이드."]},
+
+  // ---- 녹내장 ----
+  {id:35, cat:"녹내장", q:"갑작스런 안압상승·안구동통으로 내원한 급성 폐쇄각 녹내장 환자의 치료적 접근은?", a:[
+    "약물로 안압 강하: 축동제(pilocarpine), 베타차단제, 탄산탈수효소억제제, 고삼투압제(만니톨).",
+    "각막부종이 가라앉으면 레이저 홍채절개술(근본치료), 반대안도 예방적 시행."]},
+  {id:36, cat:"녹내장", q:"동공차단에 의한 급성 협우각 녹내장의 대표 증상 3가지와 징후 3가지 이상은?", a:[
+    "증상: 안통, 시력저하, 무지개달무리(halo), 두통, 오심·구토.",
+    "징후: 안압상승, 각막부종, 결막충혈, 얕은 전방, 중등도 고정 동공산대, 전방 flare."]},
+  {id:37, cat:"녹내장", q:"75세 여자가 두통·오심·구토로 내원, 좌안 대광반사 소실·중등도 산대, 신경학적·영상 검사는 정상. 1) 의심 질환 2) 대광반사 소실 이유는?", a:[
+    "의심: 급성(폐쇄각) 녹내장.",
+    "대광반사 소실: 고안압에 의한 홍채 괄약근의 일시적 허혈성 마비 → 중등도 산대·대광반사 소실."]},
+  {id:38, cat:"녹내장", q:"70세 여자가 두통·구토, 우안 각막부종·동공산대·결막충혈. 1) 진단 2) 필요한 검사 3) 세 가지 약물치료는?", a:[
+    "진단: 급성 폐쇄각 녹내장.",
+    "검사: 안압측정(+ 세극등, 전방각경검사).",
+    "약물: ① 축동제·베타차단제 점안 ② 탄산탈수효소억제제 경구/정맥 ③ 고삼투압제 경구/정맥."]},
+  {id:39, cat:"녹내장", q:"원발개방각녹내장(POAG)의 특징과 치료는?", a:[
+    "만성·서서히 진행, 대개 무증상. 시신경유두 함몰비 증가, 주변부 시야결손, 안압은 정상범위일 수도.",
+    "치료: 점안제(프로스타글란딘 1차)로 안압강하, 레이저섬유주성형술, 여과수술."]},
+  {id:40, cat:"녹내장", q:"정상안압녹내장(NTG)의 개념과 위험인자는?", a:[
+    "안압이 통계적 정상(<21mmHg)임에도 녹내장성 시신경·시야 손상.",
+    "위험인자: 혈관조절이상, 저혈압, 편두통, 수면무호흡.",
+    "목표안압을 더 낮춰 관리."]},
+  {id:41, cat:"녹내장", q:"선천녹내장의 3대 증상과 대표 소견, 치료는?", a:[
+    "3대 증상: 눈물흘림(epiphora), 눈부심(photophobia), 눈꺼풀연축(blepharospasm).",
+    "소견: 각막 확대·혼탁(buphthalmos), Haab striae, 안압상승.",
+    "치료: 수술(goniotomy/trabeculotomy)."]},
+  {id:42, cat:"녹내장", q:"녹내장 약물을 작용기전별로 분류하시오.", a:[
+    "방수생성 감소: 베타차단제, 탄산탈수효소억제제, α2작용제.",
+    "방수유출 증가: 프로스타글란딘(포도막공막), 축동제(섬유주).",
+    "응급 시 고삼투압제로 유리체 탈수."]},
+
+  // ---- 외상 ----
+  {id:43, cat:"외상", q:"부메랑에 좌안을 맞은 7세 남아, 시력 안전수동·전방출혈 소견. 우선 처치와 추가 검사는?", a:[
+    "머리 30도 거상·침상안정(재출혈 예방).",
+    "안구보호대(eye shield) 착용, 안구 압박 금지.",
+    "안초음파로 유리체출혈·망막박리 확인, 안와 CT/X-ray로 골절·이물 확인. 안압 추적."]},
+  {id:44, cat:"외상", q:"외상에 의한 안구파열 환자에 대한 응급조치는?", a:[
+    "병력청취(수상 시간·기전), 시력측정.",
+    "조작 최소화, 안구보호대 착용·압박 금지, 금식.",
+    "방사선검사로 이물·동반손상 확인, 전신 항생제, 수술 준비. 진통·항구토로 긴장 상승 방지."]},
+  {id:45, cat:"외상", q:"전방출혈(hyphema)의 주요 합병증과 관리 원칙은?", a:[
+    "합병증: 재출혈(보통 2–5일째), 안압상승, 각막혈염색, 겸상적혈구에서 악화.",
+    "관리: 침상안정·머리거상, eye shield, 안압조절, 상황별 산동/스테로이드, 매일 추적."]},
+  {id:46, cat:"외상", q:"안와 blowout(분쇄) 골절의 전형적 소견과 검사는?", a:[
+    "안와 하벽/내벽 골절. 복시(상하주시 제한, 하직근 끼임), 안구함몰, 협부 감각저하.",
+    "소아 white-eyed blowout은 응급(근육괴사 위험).",
+    "안와 CT, 부종 가라앉은 뒤 또는 끼임 시 수술."]},
+  {id:47, cat:"외상", q:"야구공에 우안을 맞은 뒤 시력저하, 머리를 높이고 안정하니 호전되었다가 다시 악화. 가장 가능성 높은 안소견은?", a:[
+    "전방출혈(hyphema). 안정 시 혈액이 가라앉아 호전되었다가 재출혈로 악화 가능."]},
+  {id:48, cat:"외상", q:"고속 금속작업(망치질) 후 안내 이물(IOFB)이 의심된다. 검사와 처치는?", a:[
+    "안와 CT로 금속 이물 확인(금속이면 MRI 금기).",
+    "전신 항생제로 안내염 예방, 수술적 제거.",
+    "파상풍 예방, 시력·안압 평가."]},
+
+  // ---- 안와 ----
+  {id:49, cat:"안와", q:"5세 환아가 우안 안구돌출·종창·충혈에 복시·고열·동통으로 내원. 의심 진단과 치료는?", a:[
+    "진단: 안와봉소염(orbital cellulitis), 흔히 부비동염에서 파급.",
+    "감별점: 안구돌출, 안구운동제한·통증, 시력저하 → 안와(후중격) 침범.",
+    "치료: 입원·전신 항생제, 농양 시 배농, 안와 CT."]},
+  {id:50, cat:"안와", q:"갑상선눈병증(Graves orbitopathy)의 주요 안 소견과 응급 상황은?", a:[
+    "소견: 안검퇴축, 안구돌출, 외안근 비대로 운동제한·복시, 노출각막병증.",
+    "응급: 외안근 비대가 시신경 압박 → 시력저하(시신경병증).",
+    "금연, 갑상선기능 조절, 스테로이드/안와감압/방사선."]},
+  {id:51, cat:"안와", q:"안와봉소염과 전중격(preseptal) 봉소염을 어떻게 감별하는가?", a:[
+    "전중격: 안검부종·발적, 안구운동·시력 정상, 돌출 없음.",
+    "안와: 안구돌출, 운동제한·통증, 시력저하·동공이상 — 응급.",
+    "감별에 안와 CT가 유용."]},
+
+  // ---- 사시·신경안과 ----
+  {id:52, cat:"사시·신경안과", q:"비엘쇼우스키 머리기울임 검사에서 우안 상사시가 좌측 주시·우측 머리기울임 때 악화된다. 어느 근육 마비인가?", a:[
+    "우안 상사근(superior oblique, 제4뇌신경) 마비."]},
+  {id:53, cat:"사시·신경안과", q:"동안신경(CN3) 마비의 증상과 동공침범의 임상적 의미는?", a:[
+    "증상: 안검하수, 외하방 편위(down and out), 복시.",
+    "동공침범(산대): 압박성(후교통동맥류 등) 시사 → 응급 영상.",
+    "동공보존: 허혈성(당뇨·고혈압) 흔함."]},
+  {id:54, cat:"사시·신경안과", q:"외전신경(CN6) 마비의 전형적 소견과 흔한 원인은?", a:[
+    "외직근 마비로 환측 외전 제한, 내사시, 수평복시(원거리·환측 주시 시 악화).",
+    "원인: 미세혈관(당뇨/고혈압), 두개내압 상승(거짓국소화 징후), 종양."]},
+  {id:55, cat:"사시·신경안과", q:"상대구심동공운동장애(RAPD, Marcus Gunn 동공)의 검사 소견과 의미는?", a:[
+    "흔들리는 손전등 검사에서 환측에 빛을 비출 때 양안 동공이 오히려 산대.",
+    "구심로(시신경·광범위 망막) 병변을 의미: 시신경염, CRAO, 큰 망막박리 등."]},
+  {id:56, cat:"사시·신경안과", q:"호르너증후군의 3징후와 병변, 주의할 점은?", a:[
+    "3징후: 동공축소(miosis), 부분 안검하수(ptosis), 무한증(anhidrosis).",
+    "교감신경로 장애. 약물검사(아프라클로니딘 등)로 확인.",
+    "통증 동반·급성이면 경동맥박리를 의심."]},
+  {id:57, cat:"사시·신경안과", q:"약시(amblyopia)의 정의와 치료 원칙은?", a:[
+    "정의: 시각발달기 자극 이상(사시·굴절부등·시각박탈)으로 구조적 이상 없이 교정시력이 저하된 상태.",
+    "치료: 원인교정(굴절교정·백내장수술) 후 건측 가림치료(occlusion)/아트로핀 벌칙요법.",
+    "조기 치료일수록 효과가 좋다."]},
+  {id:58, cat:"사시·신경안과", q:"젊은 여성의 급성 단안 시력저하와 안구운동통. 의심 질환·동반질환·치료는?", a:[
+    "의심: 시신경염. 색각저하, RAPD, 중심암점 동반.",
+    "동반: 다발성경화증 — 뇌 MRI 평가.",
+    "치료: 정맥 고용량 스테로이드(경구 단독은 피함)."]},
+
+  // ---- 굴절·조절 ----
+  {id:59, cat:"굴절·조절", q:"가성근시와 단순(병적)근시의 차이는?", a:[
+    "단순(병적)근시: 각막·수정체 굴절력과 안축장의 불균형으로 생기는 구조적 근시.",
+    "가성근시: 과도한 근거리작업으로 조절연축(accommodative spasm)이 생겨 일시적으로 근시처럼 보이는 상태.",
+    "조절마비굴절검사로 감별."]},
+  {id:60, cat:"굴절·조절", q:"노안(presbyopia)의 기전과 교정 방법은?", a:[
+    "수정체 탄력저하·조절력 감소로 근거리 초점이 어려워짐(보통 40대 이후).",
+    "교정: 볼록렌즈 돋보기, 이중·누진초점, 노안교정 수술/다초점 IOL."]},
+  {id:61, cat:"굴절·조절", q:"난시(astigmatism)의 개념과 교정은?", a:[
+    "각막/수정체의 경선별 굴절력 차이로 한 점에 초점이 맺히지 않는 상태.",
+    "정난시는 원주렌즈(cylinder), 불규칙난시는 하드(RGP)렌즈로 교정."]},
+
+  // ---- 눈물·건성안 ----
+  {id:62, cat:"눈물·건성안", q:"쇼그렌증후군·SLE·마이봄선염에 공통으로 나타나는 안증상과 점안해야 할 것은?", a:[
+    "공통 안증상: 안구건조증(건성각결막염) — 이물감, 충혈, 작열감, 변동시력.",
+    "점안: 인공누액(필요시 무방부제). 중증은 cyclosporine 점안·누점폐쇄."]},
+  {id:63, cat:"눈물·건성안", q:"눈물(눈물막)의 역할을 말하시오.", a:[
+    "각막표면을 균일·매끄럽게 유지(굴절면 역할).",
+    "노폐물·이물 세척, 각막에 산소·영양 공급.",
+    "항균작용(라이소자임 등), 윤활."]},
+  {id:64, cat:"눈물·건성안", q:"눈물흘림(epiphora)의 원인과 급성 누낭염의 처치는?", a:[
+    "원인: 분비과다(자극) 또는 배출장애(코눈물관폐쇄).",
+    "급성 누낭염: 내안각 하방 발적·압통·농 → 전신 항생제, 호전 후 누낭비강문합술(DCR).",
+    "영아 코눈물관폐쇄는 마사지 후 호전 없으면 탐침술."]},
+
+  // ---- 소아·종양 ----
+  {id:65, cat:"소아·종양", q:"영아에서 백색동공(leukocoria)이 관찰될 때 가장 먼저 배제할 질환과 감별은?", a:[
+    "가장 먼저 망막모세포종(생명위협)을 배제.",
+    "감별: 선천백내장, ROP, Coats병, 영속성원시초자체(PHPV).",
+    "즉시 산동 안저검사·영상."]},
+  {id:66, cat:"소아·종양", q:"망막모세포종의 발현 양상과 평가·치료 원칙은?", a:[
+    "가장 흔한 소아 안내 악성종양. 백색동공·사시로 발현, RB1 유전자 연관.",
+    "평가: 마취하 안저검사, 안초음파/MRI(석회화), 유전상담.",
+    "치료: 항암화학요법·국소치료, 진행 시 적출. 생명 우선."]},
+  {id:67, cat:"소아·종양", q:"선천 코눈물관폐쇄로 눈물·눈곱이 지속되는 영아의 처치 순서는?", a:[
+    "대부분 생후 12개월까지 자연개통.",
+    "누낭마사지(Crigler) + 청결 유지, 감염 시 항생제.",
+    "지속되면 보통 12개월경 탐침술."]},
+
+  // ---- 전신질환 ----
+  {id:68, cat:"전신질환", q:"당뇨병 환자에서 생길 수 있는 안질환을 2가지 이상 말하시오.", a:[
+    "당뇨망막병증, 백내장(조기·설탕백내장).",
+    "일과성 굴절변화, 외안근마비(CN3·6).",
+    "홍채신생혈관(rubeosis) → 신생혈관녹내장, 시신경병증·감염 위험 증가."]},
+  {id:69, cat:"전신질환", q:"모야모야병 환자가 일상생활에서 주의해야 할 사항은?", a:[
+    "PCO2가 낮아지는 상태나 steal이 일어나는 상황을 피한다.",
+    "갑작스런 격한 운동·과식 금지, 뜨거운 음식을 불어 식히는 것 주의.",
+    "숨을 가쁘게 쉬거나 심하게 울지 않게 한다(특히 소아)."]},
+  {id:70, cat:"전신질환", q:"고혈압망막병증의 안저 소견은?", a:[
+    "세동맥 협착, 동정맥교차징후(AV nicking).",
+    "화염상출혈, 면화반, 경성삼출(황반 star).",
+    "악성고혈압에서는 시신경유두부종."]},
+  {id:71, cat:"전신질환", q:"마르팡증후군(Marfan)의 안 소견과 함께 평가할 전신 문제는?", a:[
+    "수정체탈구(ectopia lentis): 전형적으로 위·바깥쪽(superotemporal) 방향.",
+    "고도근시, 망막박리 위험, 큰 각막.",
+    "대동맥근부확장 등 심혈관 평가가 필요."]}
+];
+
+/* ===================== 앱 로직 ===================== */
+const STORE_KEY = "ophthalQuizProgress_v1";
+let progress = {};
+try { progress = JSON.parse(localStorage.getItem(STORE_KEY) || "{}"); } catch(e){ progress = {}; }
+function P(id){ if(!progress[id]) progress[id] = {result:null, bookmark:false, seen:false}; return progress[id]; }
+function save(){ try{ localStorage.setItem(STORE_KEY, JSON.stringify(progress)); }catch(e){} }
+
+const CATS = ["전체", ...[...new Set(QUESTIONS.map(q=>q.cat))]];
+let state = { cat:"전체", mode:"all", shuffle:false, order:[], idx:0, revealed:false };
+
+function buildOrder(keepId){
+  let list = QUESTIONS.filter(q=>{
+    const catOk = state.cat==="전체" || q.cat===state.cat;
+    let modeOk = true;
+    if(state.mode==="wrong") modeOk = P(q.id).result==="x";
+    else if(state.mode==="bookmark") modeOk = P(q.id).bookmark===true;
+    return catOk && modeOk;
+  });
+  let ids = list.map(q=>q.id);
+  if(state.shuffle){ for(let i=ids.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [ids[i],ids[j]]=[ids[j],ids[i]]; } }
+  state.order = ids;
+  if(keepId!=null){ const k = ids.indexOf(keepId); state.idx = k>=0?k:0; }
+  else state.idx = 0;
+  if(state.idx>=ids.length) state.idx = Math.max(0, ids.length-1);
+}
+
+function getQ(){ const id = state.order[state.idx]; return QUESTIONS.find(q=>q.id===id); }
+
+/* ---- 렌더 ---- */
+const elFilters = document.getElementById("filters");
+const elMain = document.getElementById("main");
+
+function renderFilters(){
+  elFilters.innerHTML = "";
+  CATS.forEach(c=>{
+    const n = c==="전체" ? QUESTIONS.length : QUESTIONS.filter(q=>q.cat===c).length;
+    const b = document.createElement("div");
+    b.className = "chip" + (state.cat===c?" on":"");
+    b.textContent = c + " " + n;
+    b.onclick = ()=>{ state.cat=c; buildOrder(); render(); };
+    elFilters.appendChild(b);
+  });
+}
+
+function renderStats(){
+  const vals = Object.values(progress);
+  const done = vals.filter(v=>v.result).length;
+  const ok = vals.filter(v=>v.result==="o").length;
+  const no = vals.filter(v=>v.result==="x").length;
+  const bm = vals.filter(v=>v.bookmark).length;
+  document.getElementById("s-done").textContent = done;
+  document.getElementById("s-ok").textContent = ok;
+  document.getElementById("s-no").textContent = no;
+  document.getElementById("s-bm").textContent = bm;
+  document.getElementById("prog").style.width = (QUESTIONS.length? (done/QUESTIONS.length*100):0) + "%";
+}
+
+function render(){
+  renderFilters();
+  renderStats();
+  document.querySelectorAll("#modeseg button").forEach(b=>b.classList.toggle("on", b.dataset.mode===state.mode));
+  document.getElementById("shuffleBtn").classList.toggle("on", state.shuffle);
+
+  if(state.order.length===0){
+    elMain.innerHTML = '<div class="empty">해당하는 문제가 없습니다.<br>필터나 모드를 바꿔보세요.</div>';
+    document.getElementById("prevBtn").disabled = true;
+    document.getElementById("nextBtn").disabled = true;
+    return;
+  }
+  const q = getQ();
+  const pr = P(q.id); pr.seen = true; save();
+
+  let html = '<div class="card">';
+  html += '<div class="meta"><span class="tag">'+q.cat+'</span><span class="qnum">'+(state.idx+1)+' / '+state.order.length+'  ·  Q'+q.id+'</span></div>';
+  html += '<div class="q">'+q.q+'</div>';
+  html += '<button class="reveal-btn" id="revealBtn">정답·해설 보기</button>';
+  html += '<div class="answer'+(state.revealed?' show':'')+'" id="answer"><h4>정답 및 해설</h4><ul>';
+  q.a.forEach(li=> html += '<li>'+li+'</li>');
+  html += '</ul>';
+  html += '<div class="grade">'
+        + '<button class="o'+(pr.result==="o"?" on":"")+'" id="gOk">맞힘</button>'
+        + '<button class="x'+(pr.result==="x"?" on":"")+'" id="gNo">틀림</button>'
+        + '<button class="bm'+(pr.bookmark?" on":"")+'" id="gBm">'+(pr.bookmark?"★":"☆")+'</button>'
+        + '</div>';
+  html += '</div></div>';
+  elMain.innerHTML = html;
+
+  document.getElementById("revealBtn").onclick = ()=>{ state.revealed=true; document.getElementById("answer").classList.add("show"); document.getElementById("revealBtn").style.display="none"; };
+  if(state.revealed) document.getElementById("revealBtn").style.display="none";
+  document.getElementById("gOk").onclick = ()=>{ pr.result = pr.result==="o"?null:"o"; save(); render(); };
+  document.getElementById("gNo").onclick = ()=>{ pr.result = pr.result==="x"?null:"x"; save(); render(); };
+  document.getElementById("gBm").onclick = ()=>{ pr.bookmark = !pr.bookmark; save(); render(); };
+
+  document.getElementById("prevBtn").disabled = state.idx<=0;
+  document.getElementById("nextBtn").disabled = state.idx>=state.order.length-1;
+}
+
+/* ---- 이벤트 ---- */
+document.querySelectorAll("#modeseg button").forEach(b=>{
+  b.onclick = ()=>{ state.mode=b.dataset.mode; buildOrder(); state.revealed=false; render(); };
+});
+document.getElementById("shuffleBtn").onclick = ()=>{ const cur=getQ(); state.shuffle=!state.shuffle; buildOrder(state.shuffle?null:(cur?cur.id:null)); state.revealed=false; render(); };
+document.getElementById("prevBtn").onclick = ()=>{ if(state.idx>0){ state.idx--; state.revealed=false; render(); } };
+document.getElementById("nextBtn").onclick = ()=>{ if(state.idx<state.order.length-1){ state.idx++; state.revealed=false; render(); } };
+document.getElementById("resetBtn").onclick = ()=>{ if(confirm("모든 진도(맞힘·틀림·북마크)를 초기화할까요?")){ progress={}; save(); buildOrder(); state.revealed=false; render(); } };
+
+/* 키보드(데스크톱 미리보기용) */
+document.addEventListener("keydown", e=>{
+  if(e.key==="ArrowRight") document.getElementById("nextBtn").click();
+  else if(e.key==="ArrowLeft") document.getElementById("prevBtn").click();
+  else if(e.key===" "){ e.preventDefault(); const r=document.getElementById("revealBtn"); if(r && r.style.display!=="none") r.click(); }
+});
+
+buildOrder();
+render();
+</script>
+</body>
+</html>
